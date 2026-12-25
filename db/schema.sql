@@ -1,4 +1,4 @@
--- MindTrace database schema (version 1)
+-- MindTrace database schema (version 2)
 
 CREATE TABLE therapists (
     id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -34,11 +34,13 @@ CREATE TABLE jobs (
 );
 
 CREATE TABLE conversations (
-    id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    upload_id  BIGINT NOT NULL REFERENCES uploads(id) ON DELETE CASCADE,
-    platform   TEXT NOT NULL,
-    title      TEXT,
-    started_at TIMESTAMPTZ
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    upload_id   BIGINT NOT NULL REFERENCES uploads(id) ON DELETE CASCADE,
+    platform    TEXT NOT NULL,
+    title       TEXT,
+    external_id TEXT,
+    started_at  TIMESTAMPTZ,
+    UNIQUE (upload_id, external_id)
 );
 
 CREATE TABLE messages (
@@ -73,6 +75,8 @@ CREATE TABLE insights (
     id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     patient_id        BIGINT NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
     prompt_version_id BIGINT REFERENCES prompt_versions(id),
+    job_id            BIGINT REFERENCES jobs(id) ON DELETE SET NULL,
+    model             TEXT,
     category          TEXT NOT NULL,
     period_type       TEXT NOT NULL CHECK (period_type IN ('week', 'month')),
     period_start      DATE NOT NULL,
@@ -93,4 +97,5 @@ CREATE TABLE evidence (
 CREATE INDEX idx_messages_conversation ON messages (conversation_id, sent_at);
 CREATE INDEX idx_jobs_status           ON jobs (status);
 CREATE INDEX idx_insights_patient      ON insights (patient_id, period_start);
+CREATE INDEX idx_insights_job          ON insights (job_id);
 CREATE INDEX idx_evidence_insight      ON evidence (insight_id);
