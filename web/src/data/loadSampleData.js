@@ -17,8 +17,14 @@ async function request(path, { token, headers = {}, ...options } = {}) {
   } catch {
     throw new Error('Could not reach the MindTrace API. Start FastAPI and check VITE_DEV_API_TARGET.')
   }
-  const body = await response.json().catch(() => ({}))
+  const contentType = response.headers.get('content-type') || ''
+  const body = contentType.includes('application/json')
+    ? await response.json().catch(() => ({}))
+    : {}
   if (!response.ok) {
+    if (response.status >= 500 && !body.detail && !body.message) {
+      throw new Error('The MindTrace API could not be reached. Start FastAPI on port 8000, then try again.')
+    }
     const error = new Error(body.detail || body.message || `Request failed (${response.status})`)
     error.status = response.status
     throw error
