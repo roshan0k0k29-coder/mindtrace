@@ -1,9 +1,11 @@
-from transformers import pipeline
+from sentiment import score_messages
 
-model = pipeline(
-    "sentiment-analysis",
-    model="cardiffnlp/twitter-roberta-base-sentiment-latest",
-)
+messages = [
+    "I feel really hopeless today",
+    "I had a great day with my friends",
+    "I went to the shop to buy milk",
+    "",
+]
 
-print(model("I feel really hopeless today"))
-print(model("I had a great day with my friends"))
+for text, result in zip(messages, score_messages(messages)):
+    print(repr(text), "->", result)
