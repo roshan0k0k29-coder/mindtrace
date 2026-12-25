@@ -1,18 +1,24 @@
 import { useState } from 'react'
 
-export default function AccountGate({ onEnter }) {
-  const [email, setEmail] = useState('therapist@mindtrace.demo')
+export default function AccountGate({ onAuthenticate, onUseDemo }) {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [register, setRegister] = useState(false)
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault()
-    const normalized = email.trim().toLowerCase()
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) {
-      setError('Enter a valid email address to open its demo workspace.')
-      return
+    setError('')
+    setBusy(true)
+    try {
+      await onAuthenticate(email.trim().toLowerCase(), password, register)
+    } catch (reason) {
+      setError(reason.message)
+    } finally {
+      setBusy(false)
     }
-    onEnter(normalized)
   }
 
-  return <main className="account-gate"><div className="gate-card"><div className="gate-brand"><span className="brand-mark"><span /></span><span>mindtrace<small>THERAPIST WORKSPACE</small></span></div><div className="eyebrow">YOUR WORKSPACE</div><h1>Pick up where you left off.</h1><p>Enter the therapist email for this demo workspace. Its patient list and sample review history are saved in this browser.</p><form onSubmit={submit}><label htmlFor="therapist-email">Therapist email</label><input id="therapist-email" type="email" autoComplete="email" value={email} onChange={(event) => { setEmail(event.target.value); setError('') }} required /><button className="primary-button">Open workspace <span>→</span></button>{error && <div className="form-error" role="alert">{error}</div>}</form><div className="gate-note"><strong>Demo only:</strong> email is a local workspace label, not a secure login. Do not enter real patient information.</div></div></main>
+  return <main className="account-gate"><div className="gate-card"><div className="gate-brand"><span className="brand-mark"><span /></span><span>mindtrace<small>THERAPIST WORKSPACE</small></span></div><div className="eyebrow">{register ? 'CREATE A THERAPIST ACCOUNT' : 'THERAPIST SIGN IN'}</div><h1>{register ? 'Create your workspace.' : 'Welcome back.'}</h1><p>Sign in to load your patients and saved insight history from the MindTrace API.</p><form onSubmit={submit}><label htmlFor="therapist-email">Therapist email</label><input id="therapist-email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required /><label htmlFor="therapist-password">Password</label><input id="therapist-password" type="password" autoComplete={register ? 'new-password' : 'current-password'} minLength={register ? 12 : undefined} value={password} onChange={(event) => setPassword(event.target.value)} required />{register && <small className="password-hint">Use at least 12 characters.</small>}<button disabled={busy} className="primary-button">{busy ? 'Connecting…' : register ? 'Create account' : 'Sign in'} <span>→</span></button>{error && <div className="form-error" role="alert">{error}</div>}</form><button className="auth-switch" onClick={() => { setRegister(!register); setError('') }}>{register ? 'Already registered? Sign in' : 'Need an account? Register'}</button><div className="gate-divider"><span>or</span></div><button className="secondary-button demo-button" onClick={onUseDemo}>Open synthetic sample demo</button><div className="gate-note"><strong>Sample demo only:</strong> patient labels and the sample review stay in this browser. Don’t enter real patient data in demo mode.</div></div></main>
 }

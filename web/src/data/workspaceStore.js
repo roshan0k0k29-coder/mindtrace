@@ -20,7 +20,20 @@ function writeAll(workspaces) {
 export function loadWorkspace(email, sampleData) {
   const key = normalizedEmail(email)
   const all = readAll()
-  if (all[key]) return all[key]
+  if (all[key]) {
+    const workspace = {
+      ...all[key],
+      patients: (all[key].patients || []).map((patient) => ({
+        ...patient,
+        reviews: (patient.reviews || []).map((review) => review.sample
+          ? { ...review, messages: review.messages || sampleData.messages, lifeEvents: review.lifeEvents || [] }
+          : review),
+      })),
+    }
+    all[key] = workspace
+    writeAll(all)
+    return workspace
+  }
 
   const seeded = key === DEFAULT_EMAIL
     ? [{
@@ -33,6 +46,8 @@ export function loadWorkspace(email, sampleData) {
           createdAt: '2026-11-24T23:05:00Z',
           findings: sampleData.findings,
           themeCounts: sampleData.themeCounts,
+          messages: sampleData.messages,
+          lifeEvents: [],
           sample: true,
         }],
       }]

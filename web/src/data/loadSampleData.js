@@ -1,6 +1,128 @@
 import findingsJson from '../../../sample-data/findings.json'
 import messagesJson from '../../../sample-data/messages.json'
 
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
+
+async function request(path, { token, headers = {}, ...options } = {}) {
+  let response
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers: {
+        ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...headers,
+      },
+    })
+  } catch {
+    throw new Error('Could not reach the MindTrace API. Start FastAPI and check VITE_DEV_API_TARGET.')
+  }
+  const body = await response.json().catch(() => ({}))
+  if (!response.ok) {
+    const error = new Error(body.detail || body.message || `Request failed (${response.status})`)
+    error.status = response.status
+    throw error
+  }
+  return body
+}
+
+export async function authenticate(email, password, register = false) {
+  const body = await request(register ? '/auth/register' : '/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email, password }),
+  })
+  return body.access_token
+}
+
+export async function listPatients(token) {
+  const body = await request('/patients', { token })
+  return body.patients || []
+}
+
+export async function createPatient(token, alias) {
+  return request('/patients', { token, method: 'POST', body: JSON.stringify({ alias }) })
+}
+
+export async function uploadConversation(token, { patientId, platform, file }) {
+  const form = new FormData()
+  form.set('patient_id', String(patientId))
+  form.set('platform', platform)
+  form.set('file', file)
+  return request('/uploads', { token, method: 'POST', body: form })
+}
+
+export async function startJob(token, uploadId) {
+  return request(`/jobs/${uploadId}`, { token, method: 'POST' })
+}
+
+export async function getJob(token, jobId) {
+  return request(`/jobs/${jobId}`, { token })
+}
+
+function formatPeriod(periodType, value) {
+  const date = new Date(`${String(value).slice(0, 10)}T00:00:00Z`)
+  return `${periodType} starting ${new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(date)}`
+}
+
+export async function loadPatientReviews(token, patientId) {
+  const result = await request(`/insights/patients/${patientId}`, { token })
+  const insights = result.insights || []
+  const reviews = await Promise.all(insights.map(async (insight) => {
+    const evidenceResult = await request(`/insights/${insight.id}/evidence`, { token })
+    const evidence = evidenceResult.evidence || []
+    const findings = evidence.length ? evidence.map((item) => ({
+      id: `evidence-${item.id}`,
+      insightId: insight.id,
+      theme: insight.category,
+      sentiment: item.sentiment || insight.sentiment || null,
+      message_id: item.message_id || null,
+      timestamp: item.sent_at || insight.period_start,
+      excerpt: item.quote,
+      summary: insight.summary,
+      sourceMessage: item.message_text ? { text: item.message_text } : null,
+      sourceUnavailable: !item.message_text,
+      evidence,
+    })) : [{
+      id: `insight-${insight.id}`,
+      insightId: insight.id,
+      theme: insight.category,
+      sentiment: insight.sentiment || null,
+      message_id: null,
+      timestamp: insight.period_start,
+      excerpt: insight.summary,
+      summary: insight.summary,
+      sourceMessage: null,
+      sourceUnavailable: true,
+      evidence: [],
+    }]
+    const themeCounts = [...new Set(findings.map((finding) => finding.theme))].map((theme) => ({
+      theme,
+      count: findings.filter((finding) => finding.theme === theme).length,
+    }))
+    const lifeEvents = result.life_events || (/life.?event/i.test(insight.category)
+      ? evidence.map((item) => ({ id: item.id, timestamp: item.sent_at || insight.period_start, title: insight.summary, excerpt: item.quote, message_id: item.message_id }))
+      : [])
+    return {
+      id: `insight-${insight.id}`,
+      title: `${insight.category} · ${formatPeriod(insight.period_type, insight.period_start)}`,
+      createdAt: insight.created_at || insight.period_start,
+      summary: insight.summary,
+      findings,
+      themeCounts,
+      messages: result.messages || [],
+      lifeEvents,
+      sentimentTrend: result.sentiment_trend || null,
+      stressRate: result.stress_rate || null,
+      sample: false,
+      source: 'api',
+      periodType: insight.period_type,
+      periodStart: insight.period_start,
+      model: insight.model,
+    }
+  }))
+  return reviews.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
+}
+
 // Keep sample loading and source linking here so this module can later be replaced by API calls.
 export async function loadSampleData() {
   const messagesById = new Map(messagesJson.map((message) => [message.message_id, message]))
@@ -17,5 +139,5 @@ export async function loadSampleData() {
     theme,
     count: findings.filter((finding) => finding.theme === theme).length,
   }))
-  return { findings, themeCounts }
+  return { findings, themeCounts, messages: messagesJson }
 }
