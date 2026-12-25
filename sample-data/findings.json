@@ -1,0 +1,20 @@
+[
+  { "theme": "sleep", "sentiment": "negative", "message_id": "msg_101", "timestamp": "2026-10-27T22:10:00Z", "excerpt": "I was awake for hours" },
+  { "theme": "work", "sentiment": "mixed", "message_id": "msg_101", "timestamp": "2026-10-27T22:10:00Z", "excerpt": "the project is interesting, but the deadline feels close" },
+  { "theme": "relationships", "sentiment": "positive", "message_id": "msg_102", "timestamp": "2026-10-30T18:20:00Z", "excerpt": "We had a lovely conversation" },
+  { "theme": "work", "sentiment": "neutral", "message_id": "msg_103", "timestamp": "2026-11-02T09:00:00Z", "excerpt": "I made a list of tasks" },
+  { "theme": "sleep", "sentiment": "negative", "message_id": "msg_104", "timestamp": "2026-11-03T22:15:00Z", "excerpt": "couldn't sleep" },
+  { "theme": "work", "sentiment": "negative", "message_id": "msg_104", "timestamp": "2026-11-03T22:15:00Z", "excerpt": "my deadline is tomorrow" },
+  { "theme": "relationships", "sentiment": "mixed", "message_id": "msg_105", "timestamp": "2026-11-07T16:45:00Z", "excerpt": "I miss our routine, though I'm glad we talked" },
+  { "theme": "sleep", "sentiment": "positive", "message_id": "msg_106", "timestamp": "2026-11-10T07:30:00Z", "excerpt": "I woke up rested" },
+  { "theme": "work", "sentiment": "positive", "message_id": "msg_107", "timestamp": "2026-11-12T14:05:00Z", "excerpt": "The team shared helpful ideas" },
+  { "theme": "relationships", "sentiment": "negative", "message_id": "msg_108", "timestamp": "2026-11-15T20:10:00Z", "excerpt": "We disagreed about the plans" },
+  { "theme": "sleep", "sentiment": "neutral", "message_id": "msg_109", "timestamp": "2026-11-17T21:40:00Z", "excerpt": "I set my phone aside before bed" },
+  { "theme": "work", "sentiment": "mixed", "message_id": "msg_110", "timestamp": "2026-11-19T11:25:00Z", "excerpt": "I finished the draft, but revisions remain" },
+  { "theme": "relationships", "sentiment": "positive", "message_id": "msg_111", "timestamp": "2026-11-21T19:00:00Z", "excerpt": "We laughed through dinner" },
+  { "theme": "sleep", "sentiment": "negative", "message_id": "msg_112", "timestamp": "2026-11-24T23:05:00Z", "excerpt": "My thoughts kept me awake" },
+  { "theme": "work", "sentiment": "neutral", "message_id": "msg_112", "timestamp": "2026-11-24T23:05:00Z", "excerpt": "I will review the notes in the morning" }
+]
+
+
+

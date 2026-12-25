@@ -1,0 +1,7 @@
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+
+const COLORS = { sleep: '#79a99c', work: '#d7a66c', relationships: '#a39acb' }
+
+export default function ThemeChart({ themeCounts }) {
+  return <section className="panel chart-panel"><div className="panel-heading"><div><div className="panel-kicker">FINDINGS BY THEME</div><h2>Theme distribution</h2></div><span className="chart-menu">···</span></div><p className="panel-subtitle">Number of findings linked to each theme</p><div className="chart-wrap"><ResponsiveContainer width="100%" height="100%"><BarChart data={themeCounts} margin={{ top: 16, right: 5, left: -18, bottom: 0 }} barSize={34}><CartesianGrid vertical={false} stroke="#e9ebe6" strokeDasharray="3 5" /><XAxis dataKey="theme" axisLine={false} tickLine={false} tick={{ fill: '#747b75', fontSize: 12 }} tickFormatter={(v) => v.charAt(0).toUpperCase() + v.slice(1)} /><YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: '#929892', fontSize: 11 }} /><Tooltip cursor={{ fill: '#f6f7f4' }} contentStyle={{ border: '1px solid #e8eae5', borderRadius: 10, boxShadow: '0 8px 28px #21352b12', fontSize: 12 }} /><Bar dataKey="count" radius={[7, 7, 2, 2]}>{themeCounts.map((entry) => <Cell key={entry.theme} fill={COLORS[entry.theme]} />)}</Bar></BarChart></ResponsiveContainer></div><div className="chart-legend">{themeCounts.map((entry) => <span key={entry.theme}><i style={{ backgroundColor: COLORS[entry.theme] }} />{entry.theme}<b>{entry.count}</b></span>)}</div></section>
+}
