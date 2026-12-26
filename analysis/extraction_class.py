@@ -7,10 +7,9 @@ except ImportError:
 
 
 class ChatExtractor:
-    def __init__(self, llm):
+    def __init__(self, llm: str = "claude"):
         self.llm = llm
-    
-    @staticmethod
+
     def claude_extract(
         self,
         zip_path: str | Path,
