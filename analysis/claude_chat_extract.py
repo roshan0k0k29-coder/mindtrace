@@ -9,7 +9,7 @@ from pathlib import Path
 
 def extract_claude_chats(zip_path: str | Path, out_dir: str | Path = "extracted_chats") -> list[Path]:
     """
-    Extracts chats and converts each chat into a json file with `role`: human or `role`: assisstant
+    Extracts chats and converts each chat into a json file with `role`: user or `role`: assisstant
     Breif structure of the file (example):
     {
      "title": "Accidental consumption before eating",
@@ -17,7 +17,7 @@ def extract_claude_chats(zip_path: str | Path, out_dir: str | Path = "extracted_
      "created_at": "2026-09-01T04:57:01.989851Z",
      "messages": [
         {
-          "role": "human",
+          "role": "user",
           "content": "I ate this before food by accident this"
         },
         {
@@ -45,6 +45,8 @@ def extract_claude_chats(zip_path: str | Path, out_dir: str | Path = "extracted_
 
         for msg in chat.get("chat_messages", []):
             sender = msg.get("sender", "unknown").lower()
+            if sender == "human":
+                sender = "user"
             text = msg.get("text", "")
             if not text and "content" in msg:
                 text = "\n".join(
