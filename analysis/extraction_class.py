@@ -7,9 +7,16 @@ except ImportError:
 
 
 class ChatExtractor:
+    def __init__(self, llm):
+        self.llm = llm
+    
     @staticmethod
     def claude_extract(
+        self,
         zip_path: str | Path,
         out_dir: str | Path = "extracted_chats",
     ) -> list[Path]:
-        return extract_claude_chats(zip_path, out_dir)
+        if self.llm.strip().lower() == "claude":
+            return extract_claude_chats(zip_path, out_dir)
+        else:
+            return None
