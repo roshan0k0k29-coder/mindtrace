@@ -1,0 +1,221 @@
+:root {
+  --primary: #477f7b;
+  --primary-dark: #356966;
+  --secondary: #9abbb1;
+  --ink: #26383b;
+  --muted: #62787a;
+  --border: #c7d7d2;
+  --canvas: #dfe9e6;
+  --surface: rgb(169 197 190 / 50%);
+  --shadow-card: 0 16px 40px rgb(41 72 69 / 9%);
+}
+
+.brand-link { display: inline-flex; align-items: center; gap: 9px; }
+.brand-mark { flex: 0 0 auto; }
+.brand-name { color: #f2f6ef; }
+.brand-name span { color: #b2d8bf; }
+.topbar-user .profile-avatar { width: 29px; height: 29px; font-size: 12px; }
+.sidebar .profile-row .avatar { width: 31px; height: 31px; }
+.profile-button .profile-copy strong { color: #2c4142; }
+.profile-button .profile-copy small { color: #62787a; }
+.privacy-card { border-radius: 11px; }
+.privacy-card > span:nth-child(2) { display: flex; min-width: 0; flex-direction: column; flex: 1; gap: 3px; }
+.privacy-card small { color: #62787a; font-size: 12px; }
+.side-nav { gap: 18px; }
+.nav-heading { font-family: Inter, sans-serif; }
+.nav-link-active { background: rgb(109 157 147 / 25%); color: #2f6864; }
+.sidebar-footer { margin-top: 14px; }
+.main-shell { padding-bottom: 1px; }
+.demo-notice {
+  align-items: center;
+  background: rgb(243 239 250 / 75%);
+  border: 1px solid rgb(255 255 255 / 62%);
+  border-radius: 9px;
+  color: #6851a8;
+  display: flex;
+  gap: 8px;
+  margin: 8px 20px 0;
+  padding: 7px 10px;
+  font-size: 12px;
+}
+.demo-notice > svg { color: #7657e8; flex: 0 0 auto; }
+.demo-notice strong { font-weight: 700; }
+
+.page-heading h1 { color: #26383b; }
+.page-heading p { color: #62787a; }
+.eyebrow { color: #62787a; }
+.button-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  box-shadow: 0 3px 8px rgb(47 95 91 / 18%);
+}
+.button-primary:hover { background: var(--primary-dark); }
+.button-secondary {
+  background: rgb(174 198 190 / 50%);
+  border-color: rgb(244 249 246 / 58%);
+  color: #355658;
+}
+.button-secondary:hover { background: rgb(159 190 180 / 65%); color: var(--primary-dark); }
+.surface {
+  background: rgb(165 190 183 / 50%);
+  border-color: rgb(246 250 247 / 58%);
+  box-shadow: 0 20px 52px rgb(41 72 69 / 10%), inset 0 1px rgb(255 255 255 / 32%);
+  backdrop-filter: blur(22px);
+}
+.metric-card {
+  border-color: rgb(246 250 247 / 58%);
+  box-shadow: 0 18px 42px rgb(41 72 69 / 11%), inset 0 1px rgb(255 255 255 / 34%);
+  backdrop-filter: blur(20px);
+}
+.metric-card.stat-violet { background: rgb(128 170 160 / 50%); }
+.metric-card.stat-blue { background: rgb(132 165 184 / 50%); }
+.metric-card.stat-green { background: rgb(137 177 151 / 50%); }
+.metric-card.stat-peach { background: rgb(186 155 139 / 50%); }
+.metric-icon-purple { color: #3f706d; background: rgb(235 243 239 / 50%); }
+.metric-icon-blue { color: #456e82; background: rgb(235 243 239 / 50%); }
+.metric-icon-green { color: #3e7053; background: rgb(235 243 239 / 50%); }
+.metric-icon-amber { color: #815a47; background: rgb(235 243 239 / 50%); }
+.metric-top { color: #536e70; }
+.metric-value-row > strong { color: #263b3d; }
+.metric-bottom { color: #62787a; }
+.metric-change { color: #356966; }
+.section-title { color: #203d38; }
+.surface-heading p { color: #62787a; }
+.text-link, .chart-legend a { color: #356966; }
+.text-link:hover, .chart-legend a:hover { color: #244c48; }
+.sentiment-card, .distribution-card, .activity-card, .conversation-card { animation: dashboard-card-float 9s ease-in-out infinite; }
+.distribution-card { animation-delay: 1.4s; }
+.activity-card { animation-delay: 700ms; }
+.conversation-card { animation-delay: 1.1s; }
+.surface:hover { box-shadow: 0 22px 56px rgb(41 72 69 / 13%), inset 0 1px rgb(255 255 255 / 36%); }
+.status-active, .status-completed, .status-analyzed, .status-reviewed { color: #326c56; background: rgb(190 221 197 / 68%); }
+.status-processing, .status-in-review { color: #836a36; background: rgb(238 220 171 / 66%); }
+.status-failed, .status-needs-review { color: #8a5550; background: rgb(237 196 183 / 70%); }
+.status-pending, .status-archived { color: #617678; background: rgb(213 224 220 / 76%); }
+.status-dot { opacity: .85; }
+.avatar-rose { background: #f2d9d4; color: #8f5a50; }
+.avatar-blue { background: #d4e4e8; color: #466873; }
+.avatar-amber { background: #eee0bc; color: #826d3a; }
+.avatar-violet, .avatar-purple { background: #c7dbd1; color: #356966; }
+.avatar-green { background: #d0e1cd; color: #466e50; }
+.file-icon, .job-icon, .insight-icon { background: rgb(225 238 230 / 82%); color: #477f7b; }
+.file-audio { color: #456e82; background: rgb(220 234 236 / 84%); }
+.prompt-version { color: #356966; background: rgb(214 232 222 / 88%); }
+.search-field, .filter-button, .select-button {
+  background: rgb(232 240 235 / 76%);
+  border-color: rgb(248 251 249 / 63%);
+  color: #50696a;
+}
+.search-field input { color: #26383b; }
+.search-field input::placeholder { color: #6e8584; }
+.filter-tab.selected { background: rgb(109 157 147 / 25%); color: #2f6864; }
+.table-toolbar, .table-pagination { border-color: rgb(76 108 105 / 16%); }
+.data-table th { background: rgb(214 229 222 / 33%); color: #536e70; border-color: rgb(76 108 105 / 16%); }
+.data-table td { color: #50696a; border-color: rgb(76 108 105 / 14%); }
+.data-table tbody tr:hover { background: rgb(231 241 235 / 35%); }
+.table-primary strong { color: #304749; }
+.table-primary small { color: #62787a; }
+.patient-cell-link { color: #356966; }
+.confidence-value { color: #356966; }
+.row-open { color: #617879; }
+.table-pagination { color: #62787a; }
+.table-pagination strong { color: #304749; }
+.table-pagination button { background: rgb(233 241 236 / 74%); border-color: rgb(248 251 249 / 63%); }
+.table-pagination .page-number { color: #356966; background: rgb(190 219 207 / 60%); border-color: rgb(248 251 249 / 63%); }
+.detail-back, .detail-back-link { color: #617879; }
+.detail-panel-title, .detail-facts strong { color: #304749; }
+.detail-facts { border-color: rgb(76 108 105 / 16%); }
+.detail-facts > div > span:first-child, .clinical-note p, .detail-paragraph { color: #526e70; }
+.clinical-note, .transcript-preview, .evidence-detail-row { border-color: rgb(76 108 105 / 16%); }
+.detail-card-label, .preview-message small { color: #536e70; }
+.conversation-stats { border-color: rgb(76 108 105 / 20%); }
+.conversation-stats > div { border-color: rgb(76 108 105 / 20%); }
+.conversation-stats strong { color: #304749; }
+.conversation-stats span, .preview-message time { color: #62787a; }
+.insight-detail-card { background: rgb(230 239 233 / 70%); border-color: rgb(248 251 249 / 64%); }
+.insight-detail-card h3 { color: #304749; }
+.insight-detail-card > p, .evidence-detail-row strong { color: #526e70; }
+.insight-confidence > strong { color: #356966; }
+.progress-track > span { background: #477f7b; }
+.linked-patient strong, .related-row strong { color: #304749; }
+.related-row { border-color: rgb(76 108 105 / 15%); }
+.related-icon { color: #356966; background: rgb(225 238 230 / 82%); }
+.privacy-side-note { background: rgb(226 239 228 / 70%); }
+.privacy-side-note strong { color: #3d7058; }
+.privacy-side-note small { color: #597b67; }
+.evidence-detail-panel blockquote { color: #304749; border-color: #477f7b; }
+.evidence-source-mark { color: #356966; background: rgb(225 238 230 / 82%); }
+.linked-insight { border-color: rgb(76 108 105 / 16%); }
+.linked-insight strong { color: #304749; }
+.upload-next-step, .message-insights-cta { background: rgb(226 238 231 / 72%); border-color: rgb(248 251 249 / 62%); }
+.upload-next-step strong, .message-insights-cta strong { color: #355658; }
+.upload-next-step small, .message-insights-cta small { color: #62787a; }
+.prompt-guidance { background: rgb(226 239 228 / 70%); }
+.prompt-guidance p { color: #597b67; }
+.message-panel { background: rgb(165 190 183 / 50%); }
+.message-toolbar, .message-footer { background: rgb(214 229 222 / 36%); border-color: rgb(76 108 105 / 16%); }
+.message-toolbar strong, .message-meta strong { color: #304749; }
+.message-toolbar small, .message-meta time { color: #62787a; }
+.message-list { background: transparent; }
+.message-body p { color: #526e70; }
+.message-therapist .message-body p { color: #356966; }
+.message-footer { color: #617879; }
+.sentiment-kpi, .report-chart-card, .patient-sentiment-card, .sentiment-list-card { background: rgb(165 190 183 / 50%); }
+.sentiment-kpi > span, .sentiment-kpi > em.kpi-neutral { color: #536e70; }
+.sentiment-kpi > strong { color: #263b3d; }
+.sentiment-kpi > em { color: #356966; }
+.sentiment-patient-row, .sentiment-conversation-row { border-color: rgb(76 108 105 / 16%); }
+.sentiment-patient-row strong, .sentiment-row-name strong { color: #304749; }
+.sentiment-patient-row small, .sentiment-row-name small { color: #62787a; }
+.sentiment-pill { color: #326c56; background: rgb(190 221 197 / 68%); }
+.sentiment-meter { background: rgb(214 224 220 / 88%); }
+.sentiment-meter span { background: #477f7b; }
+.score-number { color: #356966; }
+.empty-icon { color: #356966; background: rgb(214 232 222 / 88%); }
+.empty-state h3 { color: #304749; }
+.empty-state p { color: #62787a; }
+.drop-zone { color: #50696a; border-color: rgb(92 137 125 / 45%); background: rgb(228 239 233 / 68%); }
+.drop-zone:hover, .drop-zone-selected { border-color: #6c9c90; background: rgb(215 233 223 / 78%); }
+.drop-zone-icon { color: #356966; background: rgb(202 224 213 / 78%); }
+.modal-panel { background: rgb(236 244 238 / 96%); border-color: rgb(255 255 255 / 70%); }
+.modal-heading h2 { color: #26383b; }
+.modal-heading p { color: #62787a; }
+.form-field { color: #355658; }
+.form-field input, .form-field textarea, .form-field select { background: rgb(247 250 246 / 86%); border-color: rgb(89 129 116 / 27%); color: #26383b; }
+.form-field input:focus, .form-field textarea:focus, .form-field select:focus { border-color: #5d9180; box-shadow: 0 0 0 3px rgb(71 127 123 / 14%); }
+.form-field input::placeholder, .form-field textarea::placeholder { color: #758884; }
+.modal-actions { border-color: rgb(76 108 105 / 18%); }
+.form-error { color: #8a5550; background: rgb(237 196 183 / 50%); border-color: rgb(237 196 183 / 70%); }
+.auth-mobile-mark .brand-mark { background: linear-gradient(145deg, #62958c, #3f716f); }
+.auth-mobile-mark .brand-name { color: #282541; }
+.auth-mobile-mark .brand-name span { color: var(--primary); }
+.modal-backdrop { background: rgb(31 54 53 / 36%); }
+.sentiment-chart .recharts-area path { filter: drop-shadow(0 4px 4px rgb(71 127 123 / 11%)); }
+.legend-purple { background: #477f7b; }
+.legend-lilac { background: #9abbb1; }
+.legend-coral { background: #cda895; }
+.sentiment-score { color: #356966; background: rgb(214 232 222 / 88%); }
+.score-calm { color: #326c56; background: rgb(190 221 197 / 68%); }
+.metric-icon { border-radius: 10px; }
+
+@media (max-width: 900px) {
+  .sidebar { border-radius: 0 22px 22px 0; }
+}
+
+@media (max-width: 760px) {
+  .sidebar.sidebar-open { display: flex; }
+}
+
+@media (max-width: 320px) {
+  body { min-width: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell, .app-shell::before, .app-shell::after,
+  .dashboard-background-logo, .auth-background-logo, .auth-map-orbit,
+  .auth-map-core, .auth-map-chip, .auth-preview, .auth-form-wrap,
+  .dashboard-welcome, .metric-card, .surface {
+    animation: none !important;
+  }
+  .surface, .metric-card, .nav-link, .button, .auth-map-chip { transition: none !important; }
+}
