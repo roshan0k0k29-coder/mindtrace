@@ -77,13 +77,18 @@ def extract_claude_chats(
         if not isinstance(chat, dict):
             continue
 
-        title = chat.get("name") or chat.get("title") or f"untitled_{idx}"
+        title = chat.get("name") or chat.get("title")
         if not isinstance(title, str):
-            title = str(title)
+            title = None
 
         conversation_uuid = chat.get("uuid")
         if not isinstance(conversation_uuid, str) or not conversation_uuid.strip():
-            conversation_uuid = _stable_fallback_uuid(chat, idx)
+            conversation_uuid = None
+        safe_filename_uuid = _safe_filename_uuid(
+            conversation_uuid
+            if conversation_uuid is not None
+            else _stable_fallback_uuid(chat, idx)
+        )
 
         messages = []
         chat_messages = chat.get("chat_messages")
@@ -105,7 +110,7 @@ def extract_claude_chats(
 
             message_uuid = msg.get("uuid")
             if not isinstance(message_uuid, str) or not message_uuid.strip():
-                message_uuid = f"{conversation_uuid}:{msg_idx}"
+                message_uuid = None
 
             sent_at = msg.get("created_at") or msg.get("sent_at") or msg.get("updated_at")
             messages.append(
@@ -125,7 +130,7 @@ def extract_claude_chats(
             "messages": messages,
         }
 
-        out_file = out_dir / f"{_safe_filename_uuid(conversation_uuid)}.json"
+        out_file = out_dir / f"{safe_filename_uuid}.json"
         out_file.write_text(
             json.dumps(output_data, indent=2, ensure_ascii=False),
             encoding="utf-8",

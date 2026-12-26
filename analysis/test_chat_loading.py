@@ -84,6 +84,44 @@ class FakeConnection:
 
 
 class LoaderTests(unittest.TestCase):
+    def test_loader_normalizes_utc_and_skips_empty_messages(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            folder = Path(temp_dir)
+            (folder / "chat.json").write_text(
+                json.dumps(
+                    {
+                        "title": "UTC test",
+                        "messages": [
+                            {
+                                "role": "user",
+                                "content": "   ",
+                                "sent_at": "2026-01-01T12:00:00",
+                            },
+                            {
+                                "role": "assistant",
+                                "content": "Hello",
+                                "sent_at": "2026-01-01T12:01:00+02:00",
+                            },
+                        ],
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            cursor = FakeCursor()
+            connection = FakeConnection(cursor)
+            with patch.object(load_extracted_chats, "get_connection", return_value=connection):
+                counts = load_extracted_chats.load_folder(folder, upload_id=7)
+
+            self.assertEqual(counts, (1, 1, 0))
+            conversation_insert = cursor.executions[0][1]
+            message_insert = cursor.executions[-1][1]
+            self.assertIsNone(conversation_insert[3])
+            self.assertEqual(conversation_insert[4].tzinfo, load_extracted_chats.timezone.utc)
+            self.assertEqual(message_insert[2], "Hello")
+            self.assertIsNone(message_insert[4])
+            self.assertEqual(message_insert[3].tzinfo, load_extracted_chats.timezone.utc)
+
     def test_loader_skips_bad_json_and_upserts_messages(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             folder = Path(temp_dir)

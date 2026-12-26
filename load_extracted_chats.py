@@ -1,7 +1,6 @@
 import argparse
-import hashlib
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from db.connection import get_connection
@@ -14,9 +13,12 @@ def _normalise_timestamp(value):
     if not isinstance(value, str) or not value.strip():
         return None
     try:
-        return datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
     except ValueError:
         return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
 
 
 def _text_from_message(message: dict) -> str:
@@ -38,18 +40,6 @@ def _text_from_message(message: dict) -> str:
     if content is not None:
         return str(content)
     return ""
-
-
-def _fallback_conversation_uuid(chat: dict, path: Path) -> str:
-    identity = {
-        "title": chat.get("title"),
-        "created_at": chat.get("created_at"),
-        "source": path.name,
-    }
-    digest = hashlib.sha256(
-        json.dumps(identity, sort_keys=True, ensure_ascii=False).encode("utf-8")
-    ).hexdigest()
-    return f"import-fallback-{digest[:24]}"
 
 
 def load_folder(
@@ -89,12 +79,22 @@ def load_folder(
 
                 conversation_uuid = chat.get("uuid")
                 if not isinstance(conversation_uuid, str) or not conversation_uuid.strip():
-                    conversation_uuid = _fallback_conversation_uuid(chat, path)
+                    conversation_uuid = None
 
                 title = chat.get("title")
                 if title is not None and not isinstance(title, str):
                     title = str(title)
-                started_at = _normalise_timestamp(chat.get("created_at"))
+                started_at = None
+                for message in chat["messages"]:
+                    if not isinstance(message, dict):
+                        continue
+                    started_at = _normalise_timestamp(
+                        message.get("sent_at") or message.get("created_at")
+                    )
+                    if started_at is not None:
+                        break
+                if started_at is None:
+                    started_at = _normalise_timestamp(chat.get("created_at"))
 
                 cur.execute(
                     """
@@ -127,13 +127,16 @@ def load_folder(
                         continue
 
                     text = _text_from_message(message)
+                    if not text.strip():
+                        continue
+
                     message_uuid = message.get("uuid")
                     if not isinstance(message_uuid, str) or not message_uuid.strip():
-                        message_uuid = f"{conversation_uuid}:{idx}"
+                        message_uuid = None
 
                     sent_at = _normalise_timestamp(
                         message.get("sent_at") or message.get("created_at")
-                    ) or started_at
+                    )
 
                     cur.execute(
                         """
