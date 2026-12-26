@@ -1,5 +1,3 @@
-from transformers import pipeline
-
 MODEL_NAME = "cardiffnlp/twitter-roberta-base-sentiment-latest"
 MAX_MODEL_TOKENS = 512
 SCORE_BATCH_SIZE = 16
@@ -11,6 +9,13 @@ def _get_model():
     """Load the model once and reuse it (loading is slow)."""
     global _model
     if _model is None:
+        try:
+            from transformers import pipeline
+        except ModuleNotFoundError as exc:
+            raise ModuleNotFoundError(
+                "HuggingFace support is missing. Install dependencies with "
+                "'python3 -m pip install -r worker/requirements.txt'"
+            ) from exc
         _model = pipeline("sentiment-analysis", model=MODEL_NAME)
     return _model
 
