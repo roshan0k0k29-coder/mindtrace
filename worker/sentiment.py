@@ -84,6 +84,11 @@ def score_messages(texts, batch_size=SCORE_BATCH_SIZE):
     Returns a list of the same length. Each item is a dict with
     label, score and model, or None if the text was empty.
     """
+    if not isinstance(texts, list):
+        raise TypeError("texts must be a list")
+    if not isinstance(batch_size, int) or isinstance(batch_size, bool) or batch_size <= 0:
+        raise ValueError("batch_size must be a positive integer")
+
     results = [None] * len(texts)
     chunks = []
     chunk_owners = []

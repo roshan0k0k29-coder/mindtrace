@@ -5,6 +5,9 @@ DB_BATCH_SIZE = 100
 
 
 def main(batch_size=DB_BATCH_SIZE):
+    if not isinstance(batch_size, int) or isinstance(batch_size, bool) or batch_size <= 0:
+        raise ValueError("batch_size must be a positive integer")
+
     with get_connection() as conn:
         scored_count = 0
         while True:
