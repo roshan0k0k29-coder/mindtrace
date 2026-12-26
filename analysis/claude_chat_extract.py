@@ -1,81 +1,135 @@
-#For CLAUDE chat
+import hashlib
 import json
+import re
 import zipfile
 from pathlib import Path
 
-#Flaw maybe: If you upload chats again, the coversation json files would be overwritten with old chats and the new chats in that claude instance
-#but if client changes the chat instance name after uploading, the next time they upload a new file would be created - Space Wastage for the same chat
-#Find a fix immediately
 
-def extract_claude_chats(zip_path: str | Path, out_dir: str | Path = "extracted_chats") -> list[Path]:
-    """
-    Extracts chats and converts each chat into a json file with `role`: user or `role`: assisstant
-    Breif structure of the file (example):
-    {
-     "title": "Accidental consumption before eating",
-     "uuid": "665f0b89-bb5a-4994-9085-d85345495ce4",
-     "created_at": "2026-09-01T04:57:01.989851Z",
-     "messages": [
-        {
-          "role": "user",
-          "content": "I ate this before food by accident this"
-        },
-        {
-          "role": "assistant",
-          "content": "This is just a reassurance question about taking a multivitamin with ginseng and ginkgo before food instead of after—not a safety concern, and…Taking it on an empty stomach isn't dangerous — you don't need to worry. Worst case with a multivitamin like this (especially with the iron, zinc, and vitamin C in it) is mild nausea, stomach upset, or a bit of acidity, since some of these nutrients can irritate an empty stomach.\n\nA few practical notes:\n- If you start feeling queasy, eat something soon — that'll usually settle it.\n- No need to skip today's dose or take an extra one tomorrow to \"make up\" for it — just resume the normal after-food routine going forward.\n- If you develop significant vomiting, severe stomach pain, or anything that feels off beyond mild discomfort, that's worth a call to a doctor or pharmacist — but that would be unusual from a single dose taken this way.\n\nYou're fine — just eat normally and carry on as usual tomorrow."
-        }
-      ]
+def _text_from_message(message: dict) -> str:
+    text = message.get("text")
+    if isinstance(text, str):
+        return text
+
+    content = message.get("content")
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts = []
+        for block in content:
+            if not isinstance(block, dict):
+                continue
+            block_text = block.get("text")
+            if isinstance(block_text, str):
+                parts.append(block_text)
+        return "\n".join(parts)
+    return ""
+
+
+def _stable_fallback_uuid(chat: dict, index: int) -> str:
+    identity = {
+        "title": chat.get("name") or chat.get("title") or f"untitled_{index}",
+        "created_at": chat.get("created_at"),
+        "index": index,
     }
-    """
+    digest = hashlib.sha256(
+        json.dumps(identity, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
+    return f"claude-fallback-{digest[:24]}"
+
+
+def _safe_filename_uuid(conversation_uuid: str) -> str:
+    if re.fullmatch(r"[A-Za-z0-9_-]+", conversation_uuid):
+        return conversation_uuid
+    digest = hashlib.sha256(conversation_uuid.encode("utf-8")).hexdigest()
+    return f"uuid-{digest[:24]}"
+
+
+def extract_claude_chats(
+    zip_path: str | Path,
+    out_dir: str | Path = "extracted_chats",
+) -> list[Path]:
+    """Convert a Claude export into stable, database-ready JSON chat files."""
     zip_path = Path(zip_path)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
     with zipfile.ZipFile(zip_path, "r") as zf:
-        zf.extractall(out_dir)
+        try:
+            conv_member = zf.getinfo("conversations.json")
+        except KeyError:
+            matches = [
+                info
+                for info in zf.infolist()
+                if info.filename.replace("\\", "/").endswith("/conversations.json")
+                or info.filename == "conversations.json"
+            ]
+            if not matches:
+                raise ValueError("Claude export does not contain conversations.json")
+            conv_member = matches[0]
 
-    conv_file = out_dir / "conversations.json"
-    conversations = json.loads(conv_file.read_text(encoding="utf-8"))
+        conversations = json.loads(zf.read(conv_member).decode("utf-8"))
+
+    if not isinstance(conversations, list):
+        raise ValueError("conversations.json must contain a JSON list")
+
     saved_files = []
-
     for idx, chat in enumerate(conversations, 1):
-        title = chat.get("name") or f"untitled_{idx}"
-        safe_name = "".join(c if c.isalnum() or c in " -_" else "_" for c in title).strip()
-        messages = []
+        if not isinstance(chat, dict):
+            continue
 
-        for msg in chat.get("chat_messages", []):
-            sender = msg.get("sender", "unknown").lower()
+        title = chat.get("name") or chat.get("title") or f"untitled_{idx}"
+        if not isinstance(title, str):
+            title = str(title)
+
+        conversation_uuid = chat.get("uuid")
+        if not isinstance(conversation_uuid, str) or not conversation_uuid.strip():
+            conversation_uuid = _stable_fallback_uuid(chat, idx)
+
+        messages = []
+        chat_messages = chat.get("chat_messages")
+        if not isinstance(chat_messages, list):
+            chat_messages = []
+
+        for msg_idx, msg in enumerate(chat_messages):
+            if not isinstance(msg, dict):
+                continue
+
+            sender = msg.get("sender", "unknown")
+            if not isinstance(sender, str):
+                sender = "unknown"
+            sender = sender.lower()
             if sender == "human":
                 sender = "user"
-            text = msg.get("text", "")
-            if not text and "content" in msg:
-                text = "\n".join(
-                    block.get("text", "")
-                    for block in msg["content"]
-                    if block.get("type") == "text"
-                )
-            messages.append({
-                "role": sender,
-                "content": text
-            })
+            elif sender not in {"user", "assistant", "system"}:
+                continue
+
+            message_uuid = msg.get("uuid")
+            if not isinstance(message_uuid, str) or not message_uuid.strip():
+                message_uuid = f"{conversation_uuid}:{msg_idx}"
+
+            sent_at = msg.get("created_at") or msg.get("sent_at") or msg.get("updated_at")
+            messages.append(
+                {
+                    "uuid": message_uuid,
+                    "role": sender,
+                    "content": _text_from_message(msg),
+                    "sent_at": sent_at if isinstance(sent_at, str) else None,
+                }
+            )
 
         output_data = {
+            "export_format": "mindtrace_claude_v2",
             "title": title,
-            "uuid": chat.get("uuid"),
+            "uuid": conversation_uuid,
             "created_at": chat.get("created_at"),
-            "messages": messages
+            "messages": messages,
         }
 
-        out_file = out_dir / f"{safe_name}.json"
+        out_file = out_dir / f"{_safe_filename_uuid(conversation_uuid)}.json"
         out_file.write_text(
             json.dumps(output_data, indent=2, ensure_ascii=False),
-            encoding="utf-8"
+            encoding="utf-8",
         )
         saved_files.append(out_file)
 
     return saved_files
-
-
-# if __name__ == "__main__":
-#     saved = extract_claude_chats("conversations-000.zip", "extracted_chats")
-#     print(f"Saved {len(saved)} chat files.")

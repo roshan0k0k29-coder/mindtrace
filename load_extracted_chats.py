@@ -1,30 +1,100 @@
+import argparse
+import hashlib
 import json
+from datetime import datetime
 from pathlib import Path
+
 from db.connection import get_connection
 
 VALID_ROLES = {"user", "assistant", "system"}
+VALID_PLATFORMS = {"chatgpt", "claude", "gemini"}
+
+
+def _normalise_timestamp(value):
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        return datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def _text_from_message(message: dict) -> str:
+    content = message.get("content")
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts = []
+        for block in content:
+            if isinstance(block, dict) and isinstance(block.get("text"), str):
+                parts.append(block["text"])
+            elif isinstance(block, str):
+                parts.append(block)
+        return "\n".join(parts)
+
+    text = message.get("text")
+    if isinstance(text, str):
+        return text
+    if content is not None:
+        return str(content)
+    return ""
+
+
+def _fallback_conversation_uuid(chat: dict, path: Path) -> str:
+    identity = {
+        "title": chat.get("title"),
+        "created_at": chat.get("created_at"),
+        "source": path.name,
+    }
+    digest = hashlib.sha256(
+        json.dumps(identity, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
+    return f"import-fallback-{digest[:24]}"
+
 
 def load_folder(
     extracted_dir: str | Path = "extracted_chats",
     upload_id: int = 1,
     platform: str = "claude",
-) -> None:
+) -> tuple[int, int, int]:
     folder = Path(extracted_dir)
-    # Skip raw archive files like conversations.json if extractall() left them behind
+    if platform not in VALID_PLATFORMS:
+        raise ValueError(f"Unsupported platform: {platform}")
+    if not folder.exists():
+        raise FileNotFoundError(f"Extracted chat directory not found: {folder}")
+
     json_files = sorted(
-        p for p in folder.glob("*.json") if p.name != "conversations.json"
+        path
+        for path in folder.glob("*.json")
+        if path.name not in {"conversations.json", "manifest.json"}
     )
+    conversation_count = 0
+    message_count = 0
+    skipped_files = 0
 
     with get_connection() as conn:
         with conn.cursor() as cur:
             for path in json_files:
-                chat = json.loads(path.read_text(encoding="utf-8"))
-                if not isinstance(chat, dict) or "messages" not in chat:
+                try:
+                    chat = json.loads(path.read_text(encoding="utf-8"))
+                except json.JSONDecodeError as exc:
+                    print(f"Skipping invalid JSON {path}: {exc}")
+                    skipped_files += 1
                     continue
 
-                conv_uuid = chat.get("uuid")
-                started_at = chat.get("created_at")
+                if not isinstance(chat, dict) or not isinstance(chat.get("messages"), list):
+                    print(f"Skipping invalid chat structure {path}")
+                    skipped_files += 1
+                    continue
+
+                conversation_uuid = chat.get("uuid")
+                if not isinstance(conversation_uuid, str) or not conversation_uuid.strip():
+                    conversation_uuid = _fallback_conversation_uuid(chat, path)
+
                 title = chat.get("title")
+                if title is not None and not isinstance(title, str):
+                    title = str(title)
+                started_at = _normalise_timestamp(chat.get("created_at"))
 
                 cur.execute(
                     """
@@ -33,23 +103,37 @@ def load_folder(
                     )
                     VALUES (%s, %s, %s, %s, %s)
                     ON CONFLICT (upload_id, external_id) DO UPDATE
-                        SET title = EXCLUDED.title,
+                        SET platform = EXCLUDED.platform,
+                            title = EXCLUDED.title,
                             started_at = EXCLUDED.started_at
                     RETURNING id
                     """,
-                    (upload_id, platform, title, conv_uuid, started_at),
+                    (upload_id, platform, title, conversation_uuid, started_at),
                 )
                 conversation_id = cur.fetchone()[0]
+                conversation_count += 1
 
-                for idx, msg in enumerate(chat["messages"]):
-                    role = msg.get("role")
+                for idx, message in enumerate(chat["messages"]):
+                    if not isinstance(message, dict):
+                        continue
+
+                    role = message.get("role")
+                    if not isinstance(role, str):
+                        continue
+                    role = role.lower()
                     if role == "human":
                         role = "user"
                     if role not in VALID_ROLES:
                         continue
 
-                    text = msg.get("content") or ""
-                    msg_external_id = f"{conv_uuid}:{idx}"
+                    text = _text_from_message(message)
+                    message_uuid = message.get("uuid")
+                    if not isinstance(message_uuid, str) or not message_uuid.strip():
+                        message_uuid = f"{conversation_uuid}:{idx}"
+
+                    sent_at = _normalise_timestamp(
+                        message.get("sent_at") or message.get("created_at")
+                    ) or started_at
 
                     cur.execute(
                         """
@@ -57,10 +141,35 @@ def load_folder(
                             conversation_id, role, text, sent_at, external_id
                         )
                         VALUES (%s, %s, %s, %s, %s)
-                        ON CONFLICT (conversation_id, external_id) DO NOTHING
+                        ON CONFLICT (conversation_id, external_id) DO UPDATE
+                            SET role = EXCLUDED.role,
+                                text = EXCLUDED.text,
+                                sent_at = EXCLUDED.sent_at
                         """,
-                        (conversation_id, role, text, started_at, msg_external_id),
+                        (conversation_id, role, text, sent_at, message_uuid),
                     )
+                    message_count += 1
+
+    return conversation_count, message_count, skipped_files
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Load extracted chat JSON files into PostgreSQL")
+    parser.add_argument("extracted_dir", nargs="?", default="extracted_chats")
+    parser.add_argument("--upload-id", type=int, default=1)
+    parser.add_argument("--platform", choices=sorted(VALID_PLATFORMS), default="claude")
+    args = parser.parse_args()
+
+    conversations, messages, skipped = load_folder(
+        args.extracted_dir,
+        upload_id=args.upload_id,
+        platform=args.platform,
+    )
+    print(
+        f"Loaded {conversations} conversations and {messages} messages "
+        f"({skipped} files skipped)."
+    )
+
 
 if __name__ == "__main__":
-    load_folder("extracted_chats", upload_id=1, platform="claude")
+    main()
