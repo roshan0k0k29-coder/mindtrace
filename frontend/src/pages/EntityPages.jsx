@@ -146,10 +146,10 @@ function UploadDialog({ onClose, onUploaded }) {
 
   function chooseFile(candidate) {
     if (!candidate) return
-    const allowedFile = /\.(pdf|doc|docx|mp3|wav|m4a)$/i.test(candidate.name)
-    if (!allowedFile) {
-      setError('Choose a PDF, DOCX, MP3, WAV, or M4A file.')
+    if (!/\.zip$/i.test(candidate.name)) {
+      setError('Choose a ZIP (.zip) file.')
       setFile(null)
+      if (inputRef.current) inputRef.current.value = ''
       return
     }
     if (candidate.size > 50 * 1024 * 1024) {
@@ -165,6 +165,10 @@ function UploadDialog({ onClose, onUploaded }) {
     event.preventDefault()
     if (!file) {
       setError('Choose a file to upload.')
+      return
+    }
+    if (!/\.zip$/i.test(file.name)) {
+      setError('Choose a ZIP (.zip) file.')
       return
     }
     setSaving(true)
@@ -193,14 +197,14 @@ function UploadDialog({ onClose, onUploaded }) {
     }
   }
 
-  return <Modal title="Upload a patient record" description="Add a document or recording to start a conversation analysis." onClose={onClose}>
+  return <Modal title="Upload a patient record" description="Upload a ZIP archive containing patient records for analysis." onClose={onClose}>
     <form className="modal-form" onSubmit={submit}>
       <button className={`drop-zone ${file ? 'drop-zone-selected' : ''}`} type="button" onClick={() => inputRef.current?.click()} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); chooseFile(event.dataTransfer.files[0]) }}>
         <span className="drop-zone-icon">{file ? <FileText size={20} /> : <Upload size={20} />}</span>
-        <strong>{file ? file.name : 'Click to browse or drag a file here'}</strong>
-        <small>{file ? `${(file.size / 1024 / 1024).toFixed(1)} MB · Ready to upload` : 'PDF, DOCX, MP3 or WAV · Max 50 MB'}</small>
+        <strong>{file ? file.name : 'Click to browse or drag a ZIP file here'}</strong>
+        <small>{file ? `${(file.size / 1024 / 1024).toFixed(1)} MB · Ready to upload` : 'ZIP archive (.zip) · Max 50 MB'}</small>
       </button>
-      <input ref={inputRef} type="file" hidden accept=".pdf,.doc,.docx,.mp3,.wav,.m4a" onChange={(event) => chooseFile(event.target.files?.[0])} />
+      <input ref={inputRef} type="file" hidden accept=".zip,application/zip,application/x-zip-compressed" onChange={(event) => chooseFile(event.target.files?.[0])} />
       <label className="form-field"><span>Patient <i>*</i></span><select value={patientId} onChange={(event) => setPatientId(event.target.value)} required disabled={loadingPatients || Boolean(patientResult.error)}><option value="">{loadingPatients ? 'Loading patients…' : 'Select a patient'}</option>{patientOptions.filter((item) => item.status !== 'Archived').map((item) => <option key={item.id} value={item.id}>{item.name} · {item.id}</option>)}</select></label>
       {patientResult.error && <div className="form-error" role="alert">{patientResult.error}</div>}
       {error && <div className="form-error" role="alert">{error}</div>}
