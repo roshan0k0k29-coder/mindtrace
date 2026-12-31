@@ -79,7 +79,7 @@ def load_folder(
 
                 conversation_uuid = chat.get("uuid")
                 if not isinstance(conversation_uuid, str) or not conversation_uuid.strip():
-                    conversation_uuid = None
+                    conversation_uuid = f"mindtrace-file-{path.stem}"
 
                 title = chat.get("title")
                 if title is not None and not isinstance(title, str):
@@ -132,7 +132,7 @@ def load_folder(
 
                     message_uuid = message.get("uuid")
                     if not isinstance(message_uuid, str) or not message_uuid.strip():
-                        message_uuid = None
+                        message_uuid = f"mindtrace-import-{idx}"
 
                     sent_at = _normalise_timestamp(
                         message.get("sent_at") or message.get("created_at")

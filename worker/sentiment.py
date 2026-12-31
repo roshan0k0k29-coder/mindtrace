@@ -88,6 +88,9 @@ def score_messages(texts, batch_size=SCORE_BATCH_SIZE):
         raise TypeError("texts must be a list")
     if not isinstance(batch_size, int) or isinstance(batch_size, bool) or batch_size <= 0:
         raise ValueError("batch_size must be a positive integer")
+    for message_index, text in enumerate(texts):
+        if text is not None and not isinstance(text, str):
+            raise TypeError(f"texts[{message_index}] must be a string or None")
 
     results = [None] * len(texts)
     chunks = []
@@ -118,6 +121,10 @@ def score_messages(texts, batch_size=SCORE_BATCH_SIZE):
                 max_length=MAX_MODEL_TOKENS,
                 batch_size=batch_size,
             )
+            if not isinstance(batch_outputs, list) or len(batch_outputs) != len(batch):
+                raise RuntimeError(
+                    "Sentiment pipeline returned an unexpected number of results"
+                )
             chunk_outputs.extend(batch_outputs)
 
         chunks_by_message = {}

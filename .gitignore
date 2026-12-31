@@ -1,5 +1,6 @@
 # Secrets: never commit these
 .env
+.env.example
 *.pem
 *.key
 
@@ -24,4 +25,5 @@ Thumbs.db
 # Data: never commit real chat exports
 sample-data/real/
 *.zip
+*Zone.Identifier
 uploads/

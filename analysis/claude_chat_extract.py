@@ -53,21 +53,24 @@ def extract_claude_chats(
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    with zipfile.ZipFile(zip_path, "r") as zf:
-        try:
-            conv_member = zf.getinfo("conversations.json")
-        except KeyError:
-            matches = [
-                info
-                for info in zf.infolist()
-                if info.filename.replace("\\", "/").endswith("/conversations.json")
-                or info.filename == "conversations.json"
-            ]
-            if not matches:
-                raise ValueError("Claude export does not contain conversations.json")
-            conv_member = matches[0]
+    if zipfile.is_zipfile(zip_path):
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            try:
+                conv_member = zf.getinfo("conversations.json")
+            except KeyError:
+                matches = [
+                    info
+                    for info in zf.infolist()
+                    if info.filename.replace("\\", "/").endswith("/conversations.json")
+                    or info.filename == "conversations.json"
+                ]
+                if not matches:
+                    raise ValueError("Claude export does not contain conversations.json")
+                conv_member = matches[0]
 
-        conversations = json.loads(zf.read(conv_member).decode("utf-8"))
+            conversations = json.loads(zf.read(conv_member).decode("utf-8"))
+    else:
+        conversations = json.loads(zip_path.read_text(encoding="utf-8-sig"))
 
     if not isinstance(conversations, list):
         raise ValueError("conversations.json must contain a JSON list")
@@ -127,6 +130,7 @@ def extract_claude_chats(
             "title": title,
             "uuid": conversation_uuid,
             "created_at": chat.get("created_at"),
+            "updated_at": chat.get("updated_at"),
             "messages": messages,
         }
 

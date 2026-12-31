@@ -124,6 +124,8 @@ class FakeDatabaseConnection:
     def __init__(self):
         self.select_count = 0
         self.cursor_instance = FakeDatabaseCursor()
+        self.execute_args = None
+        self.commit_count = 0
 
     def __enter__(self):
         return self
@@ -133,12 +135,16 @@ class FakeDatabaseConnection:
 
     def execute(self, sql, params):
         self.select_count += 1
+        self.execute_args = (sql, params)
         if self.select_count == 1:
             return FakeQueryResult([(101, "User text"), (102, "Another message")])
         return FakeQueryResult([])
 
     def cursor(self):
         return self.cursor_instance
+
+    def commit(self):
+        self.commit_count += 1
 
 
 class FakeQueryResult:
@@ -174,6 +180,57 @@ class DatabasePhase4Tests(unittest.TestCase):
             with self.subTest(batch_size=batch_size):
                 with self.assertRaises(ValueError):
                     score_pending.main(batch_size=batch_size)
+
+    def test_pending_worker_rejects_mismatched_scorer_output(self):
+        connection = FakeDatabaseConnection()
+        with patch.object(score_pending, "get_connection", return_value=connection):
+            with patch.object(score_pending, "score_messages", return_value=[]):
+                with self.assertRaisesRegex(RuntimeError, "different number of results"):
+                    score_pending.main(batch_size=100)
+        self.assertEqual(connection.cursor_instance.inserts, [])
+
+    def test_pending_worker_reports_no_work_without_scoring(self):
+        connection = FakeDatabaseConnection()
+        connection.select_count = 1
+        with patch.object(score_pending, "get_connection", return_value=connection):
+            with patch.object(score_pending, "score_messages") as scorer:
+                score_pending.main(batch_size=100)
+        scorer.assert_not_called()
+        self.assertEqual(connection.cursor_instance.inserts, [])
+
+    def test_scoring_batch_is_upload_scoped_and_idempotent(self):
+        connection = FakeDatabaseConnection()
+        scores = [
+            {"model": sentiment.MODEL_NAME, "label": "positive", "score": 0.9},
+            {"model": sentiment.MODEL_NAME, "label": "negative", "score": 0.7},
+        ]
+        with patch.object(score_pending, "get_connection", return_value=connection):
+            with patch.object(score_pending, "score_messages", return_value=scores):
+                result = score_pending.score_message_batch(7, [101, 102])
+
+        self.assertEqual(result, 2)
+        query, params = connection.execute_args
+        self.assertIn("c.upload_id = %s", query)
+        self.assertIn("m.id = ANY(%s)", query)
+        self.assertEqual(params[:2], (7, [101, 102]))
+        self.assertEqual(len(connection.cursor_instance.inserts), 2)
+        self.assertTrue(
+            all(
+                "ON CONFLICT (message_id, model) DO NOTHING" in sql
+                for sql, _ in connection.cursor_instance.inserts
+            )
+        )
+
+    def test_empty_scoring_batch_does_not_open_database(self):
+        with patch.object(score_pending, "get_connection") as get_connection:
+            self.assertEqual(score_pending.score_message_batch(7, []), 0)
+        get_connection.assert_not_called()
+
+    def test_scoring_batch_rejects_invalid_ids(self):
+        for upload_id, message_ids in ((0, [1]), (True, [1]), (1, [0]), (1, [True]), (1, None)):
+            with self.subTest(upload_id=upload_id, message_ids=message_ids):
+                with self.assertRaises((ValueError, TypeError)):
+                    score_pending.score_message_batch(upload_id, message_ids)
 
 
 if __name__ == "__main__":
