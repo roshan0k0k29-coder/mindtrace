@@ -30,6 +30,12 @@ export function loadWorkspace(email, sampleData) {
           : review),
       })),
     }
+    if (key === DEFAULT_EMAIL && sampleData.openRouterReview) {
+      const demoPatient = workspace.patients.find((patient) => patient.id === 'demo-patient-001')
+      if (demoPatient && !demoPatient.reviews.some((review) => review.id === sampleData.openRouterReview.id)) {
+        demoPatient.reviews.push(sampleData.openRouterReview)
+      }
+    }
     all[key] = workspace
     writeAll(all)
     return workspace
@@ -49,7 +55,7 @@ export function loadWorkspace(email, sampleData) {
           messages: sampleData.messages,
           lifeEvents: [],
           sample: true,
-        }],
+        }, ...(sampleData.openRouterReview ? [sampleData.openRouterReview] : [])],
       }]
     : []
   const workspace = { email: key, patients: seeded }

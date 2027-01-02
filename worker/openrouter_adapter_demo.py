@@ -4,6 +4,7 @@ import json
 import os
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -18,6 +19,7 @@ from worker.claude_adapter_demo import DEMO_MESSAGES
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+OUTPUT_PATH = PROJECT_ROOT / "web" / "public" / "openrouter-demo.json"
 MAX_REQUEST_ATTEMPTS = 3
 
 
@@ -69,6 +71,19 @@ def main():
 
     print("\nVALIDATED RESULT")
     print(json.dumps(validated_result, ensure_ascii=False, indent=2))
+
+    demo_data = {
+        "label": "demo data",
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "messages": DEMO_MESSAGES,
+        "insights": validated_result,
+    }
+    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    OUTPUT_PATH.write_text(
+        json.dumps(demo_data, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    print(f"\nSaved validated demo data to {OUTPUT_PATH.relative_to(PROJECT_ROOT)}")
 
 
 if __name__ == "__main__":

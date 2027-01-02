@@ -145,5 +145,46 @@ export async function loadSampleData() {
     theme,
     count: findings.filter((finding) => finding.theme === theme).length,
   }))
-  return { findings, themeCounts, messages: messagesJson }
+  let openRouterDemoJson = null
+  try {
+    const response = await fetch('/openrouter-demo.json')
+    if (response.ok) openRouterDemoJson = await response.json()
+  } catch {
+    // OpenRouter demo output is optional until the demo succeeds once.
+  }
+  if (!openRouterDemoJson) return { findings, themeCounts, messages: messagesJson }
+
+  const demoMessagesById = new Map(openRouterDemoJson.messages.map((message) => [message.message_id, message]))
+  const demoFindings = openRouterDemoJson.insights.flatMap((insight, insightIndex) =>
+    insight.evidence.map((evidence, evidenceIndex) => {
+      const sourceMessage = demoMessagesById.get(evidence.message_id)
+      if (!sourceMessage) throw new Error('An OpenRouter demo quote could not be linked to its source message.')
+      return {
+        id: `openrouter-${insightIndex}-${evidenceIndex}`,
+        theme: insight.category,
+        summary: insight.summary,
+        excerpt: evidence.quote,
+        message_id: evidence.message_id,
+        timestamp: sourceMessage.timestamp || openRouterDemoJson.generated_at,
+        sourceMessage,
+      }
+    }),
+  )
+  const demoThemeCounts = [...new Set(demoFindings.map((finding) => finding.theme))].map((theme) => ({
+    theme,
+    count: demoFindings.filter((finding) => finding.theme === theme).length,
+  }))
+  const openRouterReview = {
+    id: 'openrouter-demo-review',
+    title: 'OpenRouter analysis · demo data',
+    createdAt: openRouterDemoJson.generated_at,
+    summary: 'Validated theme summaries and source quotes from the OpenRouter demo.',
+    findings: demoFindings,
+    themeCounts: demoThemeCounts,
+    messages: openRouterDemoJson.messages,
+    lifeEvents: [],
+    sample: true,
+    demoLabel: openRouterDemoJson.label,
+  }
+  return { findings, themeCounts, messages: messagesJson, openRouterReview }
 }

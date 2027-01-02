@@ -1,0 +1,356 @@
+analysis/chat_export_extract.py:1: trailing whitespace.
+[32m+[m[32mimport hashlib[m[41m[m
+analysis/chat_export_extract.py:2: trailing whitespace.
+[32m+[m[32mimport json[m[41m[m
+analysis/chat_export_extract.py:3: trailing whitespace.
+[32m+[m[32mimport re[m[41m[m
+analysis/chat_export_extract.py:4: trailing whitespace.
+[32m+[m[32mimport tarfile[m[41m[m
+analysis/chat_export_extract.py:5: trailing whitespace.
+[32m+[m[32mimport zipfile[m[41m[m
+analysis/chat_export_extract.py:6: trailing whitespace.
+[32m+[m[32mfrom datetime import datetime, timedelta, timezone[m[41m[m
+analysis/chat_export_extract.py:7: trailing whitespace.
+[32m+[m[32mfrom html.parser import HTMLParser[m[41m[m
+analysis/chat_export_extract.py:8: trailing whitespace.
+[32m+[m[32mfrom pathlib import Path[m[41m[m
+analysis/chat_export_extract.py:9: trailing whitespace.
+[32m+[m[41m[m
+analysis/chat_export_extract.py:10: trailing whitespace.
+[32m+[m[32mtry:[m[41m[m
+analysis/chat_export_extract.py:11: trailing whitespace.
+[32m+[m[32m    from .claude_chat_extract import extract_claude_chats[m[41m[m
+analysis/chat_export_extract.py:12: trailing whitespace.
+[32m+[m[32mexcept ImportError:[m[41m[m
+analysis/chat_export_extract.py:13: trailing whitespace.
+[32m+[m[32m    from claude_chat_extract import extract_claude_chats[m[41m[m
+analysis/chat_export_extract.py:14: trailing whitespace.
+[32m+[m[41m[m
+analysis/chat_export_extract.py:15: trailing whitespace.
+[32m+[m[41m[m
+analysis/chat_export_extract.py:16: trailing whitespace.
+[32m+[m[32m_PLATFORMS = {"chatgpt", "claude", "gemini"}[m[41m[m
+analysis/chat_export_extract.py:17: trailing whitespace.
+[32m+[m[32m_GEMINI_TIMEZONES = {[m[41m[m
+analysis/chat_export_extract.py:18: trailing whitespace.
+[32m+[m[32m    "UTC": 0,[m[41m[m
+analysis/chat_export_extract.py:19: trailing whitespace.
+[32m+[m[32m    "GMT": 0,[m[41m[m
+analysis/chat_export_extract.py:20: trailing whitespace.
+[32m+[m[32m    "WET": 0,[m[41m[m
+analysis/chat_export_extract.py:21: trailing whitespace.
+[32m+[m[32m    "WEST": 1,[m[41m[m
+analysis/chat_export_extract.py:22: trailing whitespace.
+[32m+[m[32m    "CET": 1,[m[41m[m
+analysis/chat_export_extract.py:23: trailing whitespace.
+[32m+[m[32m    "CEST": 2,[m[41m[m
+analysis/chat_export_extract.py:24: trailing whitespace.
+[32m+[m[32m    "EET": 2,[m[41m[m
+analysis/chat_export_extract.py:25: trailing whitespace.
+[32m+[m[32m    "EEST": 3,[m[41m[m
+analysis/chat_export_extract.py:26: trailing whitespace.
+[32m+[m[32m    "IST": 5.5,[m[41m[m
+analysis/chat_export_extract.py:27: trailing whitespace.
+[32m+[m[32m    "PST": -8,[m[41m[m
+analysis/chat_export_extract.py:28: trailing whitespace.
+[32m+[m[32m    "PDT": -7,[m[41m[m
+analysis/chat_export_extract.py:29: trailing whitespace.
+[32m+[m[32m    "MST": -7,[m[41m[m
+analysis/chat_export_extract.py:30: trailing whitespace.
+[32m+[m[32m    "MDT": -6,[m[41m[m
+analysis/chat_export_extract.py:31: trailing whitespace.
+[32m+[m[32m    "CST": -6,[m[41m[m
+analysis/chat_export_extract.py:32: trailing whitespace.
+[32m+[m[32m    "CDT": -5,[m[41m[m
+analysis/chat_export_extract.py:33: trailing whitespace.
+[32m+[m[32m    "EST": -5,[m[41m[m
+analysis/chat_export_extract.py:34: trailing whitespace.
+[32m+[m[32m    "EDT": -4,[m[41m[m
+analysis/chat_export_extract.py:35: trailing whitespace.
+[32m+[m[32m}[m[41m[m
+analysis/chat_export_extract.py:36: trailing whitespace.
+[32m+[m[41m[m
+analysis/chat_export_extract.py:37: trailing whitespace.
+[32m+[m[41m[m
+analysis/chat_export_extract.py:38: trailing whitespace.
+[32m+[m[32mdef _safe_filename_uuid(conversation_uuid: str) -> str:[m[41m[m
+analysis/chat_export_extract.py:39: trailing whitespace.
+[32m+[m[32m    if re.fullmatch(r"[A-Za-z0-9_-]+", conversation_uuid):[m[41m[m
+analysis/chat_export_extract.py:40: trailing whitespace.
+[32m+[m[32m        return conversation_uuid[m[41m[m
+analysis/chat_export_extract.py:41: trailing whitespace.
+[32m+[m[32m    digest = hashlib.sha256(conversation_uuid.encode("utf-8")).hexdigest()[m[41m[m
+analysis/chat_export_extract.py:42: trailing whitespace.
+[32m+[m[32m    return f"uuid-{digest[:24]}"[m[41m[m
+analysis/chat_export_extract.py:43: trailing whitespace.
+[32m+[m[41m[m
+analysis/chat_export_extract.py:44: trailing whitespace.
+[32m+[m[41m[m
+analysis/chat_export_extract.py:45: trailing whitespace.
+[32m+[m[32mdef _fallback_uuid(platform: str, chat: dict, index: int) -> str:[m[41m[m
+analysis/chat_export_extract.py:46: trailing whitespace.
+[32m+[m[32m    identity = {[m[41m[m
+analysis/chat_export_extract.py:47: trailing whitespace.
+[32m+[m[32m        "title": chat.get("title") or chat.get("name") or f"untitled_{index}",[m[41m[m
+analysis/chat_export_extract.py:48: trailing whitespace.
+[32m+[m[32m        "created_at": chat.get("created_at") or chat.get("create_time"),[m[41m[m
+analysis/chat_export_extract.py:49: trailing whitespace.
+[32m+[m[32m        "index": index,[m[41m[m
+analysis/chat_export_extract.py:50: trailing whitespace.
+[32m+[m[32m    }[m[41m[m
+analysis/chat_export_extract.py:51: trailing whitespace.
+[32m+[m[32m    digest = hashlib.sha256([m[41m[m
+analysis/chat_export_extract.py:52: trailing whitespace.
+[32m+[m[32m        json.dumps(identity, sort_keys=True, ensure_ascii=False).encode("utf-8")[m[41m[m
+analysis/chat_export_extract.py:53: trailing whitespace.
+[32m+[m[32m    ).hexdigest()[m[41m[m
+analysis/chat_export_extract.py:54: trailing whitespace.
+[32m+[m[32m    return f"{platform}-fallback-{digest[:24]}"[m[41m[m
+analysis/chat_export_extract.py:55: trailing whitespace.
+[32m+[m[41m[m
+analysis/chat_export_extract.py:56: trailing whitespace.
+[32m+[m[41m[m
+analysis/chat_export_extract.py:57: trailing whitespace.
+[32m+[m[32mdef _read_export(source: Path, platform: str):[m[41m[m
+analysis/chat_export_extract.py:58: trailing whitespace.
+[32m+[m[32m    if zipfile.is_zipfile(source):[m[41m[m
+analysis/chat_export_extract.py:59: trailing whitespace.
+[32m+[m[32m        with zipfile.ZipFile(source, "r") as archive:[m[41m[m
+analysis/chat_export_extract.py:60: trailing whitespace.
+[32m+[m[32m            members = [[m[41m[m
+analysis/chat_export_extract.py:61: trailing whitespace.
+[32m+[m[32m                info[m[41m[m
+analysis/chat_export_extract.py:62: trailing whitespace.
+[32m+[m[32m                for info in archive.infolist()[m[41m[m
+analysis/chat_export_extract.py:63: trailing whitespace.
+[32m+[m[32m                if not info.is_dir() and info.filename.lower().endswith(".json")[m[41m[m
+analysis/chat_export_extract.py:64: trailing whitespace.
+[32m+[m[32m            ][m[41m[m
+analysis/chat_export_extract.py:65: trailing whitespace.
+[32m+[m[32m            candidates = {[m[41m[m
+analysis/chat_export_extract.py:66: trailing whitespace.
+[32m+[m[32m                "claude": ("conversations.json",),[m[41m[m
+analysis/chat_export_extract.py:67: trailing whitespace.
+[32m+[m[32m                "chatgpt": ("conversations.json", "conversation.json"),[m[41m[m
+analysis/chat_export_extract.py:68: trailing whitespace.
+[32m+[m[32m                "gemini": ([m[41m[m
+analysis/chat_export_extract.py:69: trailing whitespace.
+[32m+[m[32m                    "conversations.json",[m[41m[m
+analysis/chat_export_extract.py:70: trailing whitespace.
+[32m+[m[32m                    "gemini_conversations.json",[m[41m[m
+analysis/chat_export_extract.py:71: trailing whitespace.
+[32m+[m[32m                    "gemini apps/my activity.json",[m[41m[m
+analysis/chat_export_extract.py:72: trailing whitespace.
+[32m+[m[32m                    "my activity.json",[m[41m[m
+analysis/chat_export_extract.py:73: trailing whitespace.
+[32m+[m[32m                    "activity.json",[m[41m[m
+analysis/chat_export_extract.py:74: trailing whitespace.
+[32m+[m[32m                ),[m[41m[m
+analysis/chat_export_extract.py:75: trailing whitespace.
+[32m+[m[32m            }[platform][m[41m[m
+analysis/chat_export_extract.py:76: trailing whitespace.
+[32m+[m[32m            selected = None[m[41m[m
+analysis/chat_export_extract.py:77: trailing whitespace.
+[32m+[m[32m            for name in candidates:[m[41m[m
+analysis/chat_export_extract.py:78: trailing whitespace.
+[32m+[m[32m                matches = [[m[41m[m
+analysis/chat_export_extract.py:79: trailing whitespace.
+[32m+[m[32m                    info[m[41m[m
+analysis/chat_export_extract.py:80: trailing whitespace.
+[32m+[m[32m                    for info in members[m[41m[m
+analysis/chat_export_extract.py:81: trailing whitespace.
+[32m+[m[32m                    if info.filename.replace("\\", "/").lower().endswith(name)[m[41m[m
+analysis/chat_export_extract.py:82: trailing whitespace.
+[32m+[m[32m                ][m[41m[m
+analysis/chat_export_extract.py:83: trailing whitespace.
+[32m+[m[32m                if matches:[m[41m[m
+analysis/chat_export_extract.py:84: trailing whitespace.
+[32m+[m[32m                    selected = matches[0][m[41m[m
+analysis/chat_export_extract.py:85: trailing whitespace.
+[32m+[m[32m                    break[m[41m[m
+analysis/chat_export_extract.py:86: trailing whitespace.
+[32m+[m[32m            if selected is None and len(members) == 1:[m[41m[m
+analysis/chat_export_extract.py:87: trailing whitespace.
+[32m+[m[32m                selected = members[0][m[41m[m
+analysis/chat_export_extract.py:88: trailing whitespace.
+[32m+[m[32m            if selected is None:[m[41m[m
+analysis/chat_export_extract.py:89: trailing whitespace.
+[32m+[m[32m                raise ValueError([m[41m[m
+analysis/chat_export_extract.py:90: trailing whitespace.
+[32m+[m[32m                    f"{platform} export archive does not contain a recognized JSON conversation file"[m[41m[m
+analysis/chat_export_extract.py:91: trailing whitespace.
+[32m+[m[32m                )[m[41m[m
+analysis/chat_export_extract.py:92: trailing whitespace.
+[32m+[m[32m            contents = archive.read(selected)[m[41m[m
+analysis/chat_export_extract.py:93: trailing whitespace.
+[32m+[m[32m    else:[m[41m[m
+analysis/chat_export_extract.py:94: trailing whitespace.
+[32m+[m[32m        contents = source.read_bytes()[m[41m[m
+analysis/chat_export_extract.py:95: trailing whitespace.
+[32m+[m[32m    return json.loads(contents.decode("utf-8-sig"))[m[41m[m
+analysis/chat_export_extract.py:96: trailing whitespace.
+[32m+[m[41m[m
+analysis/chat_export_extract.py:97: trailing whitespace.
+[32m+[m[41m[m
+analysis/chat_export_extract.py:98: trailing whitespace.
+[32m+[m[32mdef _read_gemini_activity_html(source: Path):[m[41m[m
+analysis/chat_export_extract.py:99: trailing whitespace.
+[32m+[m[32m    if source.suffix.lower() == ".html":[m[41m[m
+analysis/chat_export_extract.py:100: trailing whitespace.
+[32m+[m[32m        return source.read_text(encoding="utf-8-sig")[m[41m[m
+analysis/chat_export_extract.py:101: trailing whitespace.
+[32m+[m[41m[m
+analysis/chat_export_extract.py:102: trailing whitespace.
+[32m+[m[32m    target_suffix = "my activity/gemini apps/my activity.html"[m[41m[m
+analysis/chat_export_extract.py:103: trailing whitespace.
+[32m+[m[32m    if zipfile.is_zipfile(source):[m[41m[m
+analysis/chat_export_extract.py:104: trailing whitespace.
+[32m+[m[32m        with zipfile.ZipFile(source, "r") as archive:[m[41m[m
+analysis/chat_export_extract.py:105: trailing whitespace.
+[32m+[m[32m            members = [[m[41m[m
+analysis/chat_export_extract.py:106: trailing whitespace.
+[32m+[m[32m                info[m[41m[m
+analysis/chat_export_extract.py:107: trailing whitespace.
+[32m+[m[32m                for info in archive.infolist()[m[41m[m
+analysis/chat_export_extract.py:108: trailing whitespace.
+[32m+[m[32m                if not info.is_dir() and info.filename.replace("\\", "/").lower().endswith(target_suffix)[m[41m[m
+analysis/chat_export_extract.py:109: trailing whitespace.
+[32m+[m[32m            ][m[41m[m
+analysis/chat_export_extract.py:110: trailing whitespace.
+[32m+[m[32m            if members:[m[41m[m
+analysis/chat_export_extract.py:111: trailing whitespace.
+[32m+[m[32m                return archive.read(members[0]).decode("utf-8-sig")[m[41m[m
+analysis/chat_export_extract.py:112: trailing whitespace.
+[32m+[m[41m[m
+analysis/chat_export_extract.py:113: trailing whitespace.
+[32m+[m[32m    if tarfile.is_tarfile(source):[m[41m[m
+analysis/chat_export_extract.py:114: trailing whitespace.
+[32m+[m[32m        with tarfile.open(source, "r:*") as archive:[m[41m[m
+analysis/chat_export_extract.py:115: trailing whitespace.
+[32m+[m[32m            members = [[m[41m[m
+analysis/chat_export_extract.py:116: trailing whitespace.
+[32m+[m[32m                member[m[41m[m
+analysis/chat_export_extract.py:117: trailing whitespace.
+[32m+[m[32m                for member in archive.getmembers()[m[41m[m
+analysis/chat_export_extract.py:118: trailing whitespace.
+[32m+[m[32m                if member.isfile()[m[41m[m
+analysis/chat_export_extract.py:119: trailing whitespace.
+[32m+[m[32m                and member.name.replace("\\", "/").lower().endswith(target_suffix)[m[41m[m
+analysis/chat_export_extract.py:120: trailing whitespace.
+[32m+[m[32m            ][m[41m[m
+analysis/chat_export_extract.py:121: trailing whitespace.
+[32m+[m[32m            if members:[m[41m[m
+analysis/chat_export_extract.py:122: trailing whitespace.
+[32m+[m[32m                content = archive.extractfile(members[0])[m[41m[m
+analysis/chat_export_extract.py:123: trailing whitespace.
+[32m+[m[32m                if content is not None:[m[41m[m
+analysis/chat_export_extract.py:124: trailing whitespace.
+[32m+[m[32m                    return content.read().decode("utf-8-sig")[m[41m[m
+analysis/chat_export_extract.py:125: trailing whitespace.
+[32m+[m[32m    return None[m[41m[m
+analysis/chat_export_extract.py:126: trailing whitespace.
+[32m+[m[41m[m
+analysis/chat_export_extract.py:127: trailing whitespace.
+[32m+[m[41m[m
+analysis/chat_export_extract.py:128: trailing whitespace.
+[32m+[m[32mclass _GeminiActivityHTMLParser(HTMLParser):[m[41m[m
+analysis/chat_export_extract.py:129: trailing whitespace.
+[32m+[m[32m    def __init__(self):[m[41m[m
+analysis/chat_export_extract.py:130: trailing whitespace.
+[32m+[m[32m        super().__init__(convert_charrefs=True)[m[41m[m
+analysis/chat_export_extract.py:131: trailing whitespace.
+[32m+[m[32m        self.entries = [][m[41m[m
+analysis/chat_export_extract.py:132: trailing whitespace.
+[32m+[m[32m        self.current_entry = None[m[41m[m
+analysis/chat_export_extract.py:133: trailing whitespace.
+[32m+[m[32m        self.div_depth = 0[m[41m[m
+analysis/chat_export_extract.py:134: trailing whitespace.
+[32m+[m[32m        self.active_segments = [][m[41m[m
+analysis/chat_export_extract.py:135: trailing whitespace.
+[32m+[m[41m[m
+analysis/chat_export_extract.py:136: trailing whitespace.
+[32m+[m[32m    def handle_starttag(self, tag, attrs):[m[41m[m
+analysis/chat_export_extract.py:137: trailing whitespace.
+[32m+[m[32m        if tag == "div":[m[41m[m
+analysis/chat_export_extract.py:138: trailing whitespace.
+[32m+[m[32m            classes = set(dict(attrs).get("class", "").lower().split())[m[41m[m
+analysis/chat_export_extract.py:139: trailing whitespace.
+[32m+[m[32m            if self.current_entry is None:[m[41m[m
+analysis/chat_export_extract.py:140: trailing whitespace.
+[32m+[m[32m                if "outer-cell" not in classes:[m[41m[m
+analysis/chat_export_extract.py:141: trailing whitespace.
+[32m+[m[32m                    return[m[41m[m
+analysis/chat_export_extract.py:142: trailing whitespace.
+[32m+[m[32m                self.current_entry = {"segments": []}[m[41m[m
+analysis/chat_export_extract.py:143: trailing whitespace.
+[32m+[m[32m                self.div_depth = 1[m[41m[m
+analysis/chat_export_extract.py:144: trailing whitespace.
+[32m+[m[32m                return[m[41m[m
+analysis/chat_export_extract.py:145: trailing whitespace.
+[32m+[m[41m[m
+analysis/chat_export_extract.py:146: trailing whitespace.
+[32m+[m[32m            self.div_depth += 1[m[41m[m
+analysis/chat_export_extract.py:147: trailing whitespace.
+[32m+[m[32m            if "mdl-typography--body-1" in classes:[m[41m[m
+analysis/chat_export_extract.py:148: trailing whitespace.
+[32m+[m[32m                kind = "body"[m[41m[m
+analysis/chat_export_extract.py:149: trailing whitespace.
+[32m+[m[32m            elif "mdl-typography--caption" in classes:[m[41m[m
+analysis/chat_export_extract.py:150: trailing whitespace.
+[32m+[m[32m                kind = "caption"[m[41m[m
+analysis/chat_export_extract.py:151: trailing whitespace.
+[32m+[m[32m            else:[m[41m[m
+analysis/chat_export_extract.py:152: trailing whitespace.
+[32m+[m[32m                return[m[41m[m
+analysis/chat_export_extract.py:153: trailing whitespace.
+[32m+[m[32m            segment = {"kind": kind, "depth": self.div_depth, "parts": []}[m[41m[m
+analysis/chat_export_extract.py:154: trailing whitespace.
+[32m+[m[32m            self.current_entry["segments"].append(segment)[m[41m[m
+analysis/chat_export_extract.py:155: trailing whitespace.
+[32m+[m[32m            self.active_segments.append(segment)[m[41m[m
+analysis/chat_export_extract.py:156: trailing whitespace.
+[32m+[m[32m        elif tag == "br" and self.active_segments:[m[41m[m
+analysis/chat_export_extract.py:157: trailing whitespace.
+[32m+[m[32m            self.active_segments[-1]["parts"].append("\n")[m[41m[m
+analysis/chat_export_extract.py:158: trailing whitespace.
+[32m+[m[41m[m
+analysis/chat_export_extract.py:159: trailing whitespace.
+[32m+[m[32m    def handle_endtag(self, tag):[m[41m[m
+analysis/chat_export_extract.py:160: trailing whitespace.
+[32m+[m[32m        if tag != "div" or self.current_entry is None:[m[41m[m
+analysis/chat_export_extract.py:161: trailing whitespace.
+[32m+[m[32m            return[m[41m[m
+analysis/chat_export_extract.py:162: trailing whitespace.
+[32m+[m[32m        if self.active_segments and self.active_segments[-1]["depth"] == self.div_depth:[m[41m[m
+analysis/chat_export_extract.py:163: trailing whitespace.
+[32m+[m[32m            self.active_segments.pop()[m[41m[m
+analysis/chat_export_extract.py:164: trailing whitespace.
+[32m+[m[32m        self.div_depth -= 1[m[41m[m
+analysis/chat_export_extract.py:165: trailing whitespace.
+[32m+[m[32m        if self.div_depth == 0:[m[41m[m
+analysis/chat_export_extract.py:166: trailing whitespace.
+[32m+[m[32m            self.entries.append(self.current_entry)[m[41m[m
+analysis/chat_export_extract.py:167: trailing whitespace.
+[32m+[m[32m            self.current_entry = None[m[41m[m
+analysis/chat_export_extract.py:168: trailing whitespace.
+[32m+[m[32m            self.active_segments = [][m[41m[m
+analysis/chat_export_extract.py:169: trailing whitespace.
+[32m+[m[41m[m
+analysis/chat_export_extract.py:170: trailing whitespace.
+[32m+[m[32m    def handle_data(self, data):[m[41m[m
+analysis/chat_export_extract.py:171: trailing whitespace.
+[32m+[m[32m        if self.active_segments:[m[41m[m
+analysis/chat_export_extract.py:172: trailing whitespace.
+[32m+[m[32m            self.active_segments[-1]["parts"].append(data)[m[41m[m
+analysis/chat_export_extract.py:173: trailing whitespace.
+[32m+[m[41m[m
+analysis/chat_export_extract.py:174: trailing whitespace.
+[32m+[m[41m[m
+analysis/chat_export_extract.py:175: trailing whitespace.
+[32m+[m[32mdef _clean_html_text(value):[m[41m[m
+analysis/chat_export_extract.py:176: trailing whitespace.
+[32m+[m[32m    value = re.sub(r"[ \t\f\v]+", " ", value)[m[41m[m
+analysis/chat_export_extract.py:177: trailing whitespace.
+[32m+[m[32m    return re.sub(r"\n\s*", "\n", value).strip()[m[41m[m
+analysis/chat_export_extract.py:178: trailing whitespace.
+
