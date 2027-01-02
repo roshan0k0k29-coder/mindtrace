@@ -44,11 +44,14 @@ and atomically replaces that conversation's weekly insights and evidence when
 the input changes. Messages without timestamps are not assigned to a week.
 
 The default `MINDTRACE_LLM_PROVIDER=fake` uses a deterministic test provider.
-To connect the planned Gemma model through OpenRouter, set
-`MINDTRACE_LLM_PROVIDER=openrouter`, `OPENROUTER_API_KEY`, and
-`MINDTRACE_LLM_MODEL=google/gemma-4-26b-a4b4-it:free` in `.env`. The OpenRouter
-adapter is isolated in `worker/analyze.py`; tests and local work can continue
-using the fake without changing the analysis pipeline.
+To use Claude, set `MINDTRACE_LLM_PROVIDER=claude`, provide `ANTHROPIC_API_KEY`,
+and optionally set `CLAUDE_MODEL` (default `claude-haiku-5-5`) in `.env`. The
+Claude adapter uses Anthropic's Python SDK and Messages API. To keep using the
+existing OpenRouter adapter, set `MINDTRACE_LLM_PROVIDER=openrouter`,
+`OPENROUTER_API_KEY`, and `MINDTRACE_LLM_MODEL` in `.env`. Chat text is treated
+as untrusted source data; all provider output is validated against the fixed
+category list and exact source quotes. The prompt is versioned in
+`worker/prompts/weekly-chat-insights-v2.txt`.
 
 Insight categories are a fixed theme vocabulary, not diagnoses. Each evidence
 quote is checked against the cited source message and stored with its exact
