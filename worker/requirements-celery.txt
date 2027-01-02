@@ -1,0 +1,2 @@
+celery[redis]==5.4.0
+anthropic==2.25.0

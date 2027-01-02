@@ -1,0 +1,15 @@
+[
+  { "message_id": "msg_101", "timestamp": "2026-10-27T22:10:00Z", "text": "I was awake for hours, and the project is interesting, but the deadline feels close." },
+  { "message_id": "msg_102", "timestamp": "2026-10-30T18:20:00Z", "text": "We had a lovely conversation after the walk." },
+  { "message_id": "msg_103", "timestamp": "2026-11-02T09:00:00Z", "text": "I made a list of tasks for today." },
+  { "message_id": "msg_104", "timestamp": "2026-11-03T22:15:00Z", "text": "I couldn't sleep, and my deadline is tomorrow." },
+  { "message_id": "msg_105", "timestamp": "2026-11-07T16:45:00Z", "text": "I miss our routine, though I'm glad we talked." },
+  { "message_id": "msg_106", "timestamp": "2026-11-10T07:30:00Z", "text": "I woke up rested and made tea." },
+  { "message_id": "msg_107", "timestamp": "2026-11-12T14:05:00Z", "text": "The team shared helpful ideas at the meeting." },
+  { "message_id": "msg_108", "timestamp": "2026-11-15T20:10:00Z", "text": "We disagreed about the plans, so we will revisit them later." },
+  { "message_id": "msg_109", "timestamp": "2026-11-17T21:40:00Z", "text": "I set my phone aside before bed and read a little." },
+  { "message_id": "msg_110", "timestamp": "2026-11-19T11:25:00Z", "text": "I finished the draft, but revisions remain." },
+  { "message_id": "msg_111", "timestamp": "2026-11-21T19:00:00Z", "text": "We laughed through dinner and picked a new recipe." },
+  { "message_id": "msg_112", "timestamp": "2026-11-24T23:05:00Z", "text": "My thoughts kept me awake, but I will review the notes in the morning." }
+]
+
