@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import re
 from datetime import datetime
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -81,7 +82,9 @@ class FakeLLM:
 
 
 class RetryableLLMError(RuntimeError):
-    pass
+    def __init__(self, message, retry_after=None):
+        super().__init__(message)
+        self.retry_after = retry_after
 
 
 class OpenRouterLLM:
@@ -119,13 +122,31 @@ class OpenRouterLLM:
             with urlopen(request, timeout=60) as response:
                 result = json.loads(response.read().decode("utf-8"))
         except HTTPError as exc:
+            response_body = exc.read().decode("utf-8", errors="replace")
+            if self.api_key:
+                response_body = response_body.replace(self.api_key, "[REDACTED]")
+            response_body = re.sub(
+                r"(?i)(authorization\s*[:=]\s*bearer\s+)[^\s\"',;}]+",
+                r"\1[REDACTED]",
+                response_body,
+            )
+            truncated = len(response_body) > 4000
+            response_body = response_body[:4000]
+            if truncated:
+                response_body += " [truncated]"
+            retry_after_header = (exc.headers or {}).get("Retry-After")
+            retry_after = str(retry_after_header or "not provided")
+            retry_after = retry_after.replace("\r", " ").replace("\n", " ")[:200]
+            detail = (
+                f"OpenRouter request failed with HTTP {exc.code}; "
+                f"Retry-After: {retry_after}; "
+                f"response body: {response_body or '<empty>'}"
+            )
             if exc.code == 429 or 500 <= exc.code < 600:
-                raise RetryableLLMError(
-                    f"OpenRouter temporarily failed with HTTP {exc.code}"
-                ) from exc
-            raise RuntimeError(f"OpenRouter request failed with HTTP {exc.code}") from exc
-        except URLError as exc:
-            raise RetryableLLMError(f"Could not reach OpenRouter: {exc.reason}") from exc
+                raise RetryableLLMError(detail, retry_after=retry_after_header) from None
+            raise RuntimeError(detail) from None
+        except URLError:
+            raise RetryableLLMError("Could not reach OpenRouter") from None
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise RuntimeError("OpenRouter returned an invalid JSON response") from exc
 
@@ -135,7 +156,12 @@ class OpenRouterLLM:
             raise RuntimeError("OpenRouter response did not contain message content") from exc
         if not isinstance(content, str):
             raise RuntimeError("OpenRouter returned non-text message content")
-        return content
+        fenced_json = re.fullmatch(
+            r"\s*```(?:json)?[ \t]*\r?\n(.*?)\r?\n?```\s*",
+            content,
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+        return fenced_json.group(1).strip() if fenced_json else content
 
 
 class ClaudeLLM:

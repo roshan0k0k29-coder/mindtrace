@@ -212,6 +212,36 @@ class AnalysisValidationTests(unittest.TestCase):
         self.assertIn("I felt anxious after work.", body["messages"][1]["content"])
         self.assertEqual(output, '{"insights":[]}')
 
+    def test_openrouter_adapter_removes_only_surrounding_json_fences(self):
+        source_messages = [
+            {"message_id": 17, "role": "user", "text": "My friend supported me."}
+        ]
+        result = {
+            "insights": [
+                {
+                    "category": "support",
+                    "summary": "The speaker described support from a friend.",
+                    "evidence": [{"message_id": 17, "quote": "supported me"}],
+                }
+            ]
+        }
+        json_text = json.dumps(result)
+        responses = [json_text, f"```\n{json_text}\n```", f"```json\n{json_text}\n```"]
+
+        for model_text in responses:
+            with self.subTest(model_text=model_text[:12]):
+                response = MagicMock()
+                response.__enter__.return_value.read.return_value = json.dumps(
+                    {"choices": [{"message": {"content": model_text}}]}
+                ).encode("utf-8")
+                llm = analyze.OpenRouterLLM(api_key="synthetic-test-key")
+                with patch.object(analyze, "urlopen", return_value=response):
+                    output = llm.generate(source_messages, analyze.PROMPT_TEMPLATE)
+
+                validated = validate_insights(output, source_messages)
+                self.assertEqual(validated[0]["category"], "support")
+                self.assertEqual(validated[0]["evidence"][0]["quote"], "supported me")
+
     def test_claude_adapter_uses_system_prompt_and_returns_json_text(self):
         client = MagicMock()
         client.messages.create.return_value = SimpleNamespace(

@@ -2,13 +2,15 @@
 
 import json
 import os
+import sys
+import time
 from pathlib import Path
 
 from dotenv import load_dotenv
 
 from worker.analyze import (
-    OPENROUTER_DEFAULT_MODEL,
     PROMPT_TEMPLATE,
+    RetryableLLMError,
     get_llm,
     validate_insights,
 )
@@ -16,6 +18,16 @@ from worker.claude_adapter_demo import DEMO_MESSAGES
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+MAX_REQUEST_ATTEMPTS = 3
+
+
+def retry_delay(error, attempt):
+    """Use a numeric Retry-After when available, otherwise short backoff."""
+    try:
+        delay = float(error.retry_after)
+    except (TypeError, ValueError):
+        delay = 2 ** (attempt - 1)
+    return min(max(delay, 0), 30)
 
 
 def main():
@@ -23,14 +35,30 @@ def main():
     if not os.getenv("OPENROUTER_API_KEY"):
         raise SystemExit("Set OPENROUTER_API_KEY in the environment or repository .env file first.")
 
-    # This demo always exercises the requested OpenRouter model.
+    # The selected model comes from MINDTRACE_LLM_MODEL, or the adapter default.
     os.environ["MINDTRACE_LLM_PROVIDER"] = "openrouter"
-    os.environ["MINDTRACE_LLM_MODEL"] = OPENROUTER_DEFAULT_MODEL
     llm = get_llm()
 
     print("INPUT MESSAGES")
     print(json.dumps(DEMO_MESSAGES, ensure_ascii=False, indent=2))
-    raw_response = llm.generate(DEMO_MESSAGES, PROMPT_TEMPLATE)
+    for attempt in range(1, MAX_REQUEST_ATTEMPTS + 1):
+        try:
+            raw_response = llm.generate(DEMO_MESSAGES, PROMPT_TEMPLATE)
+            break
+        except RetryableLLMError as exc:
+            if attempt == MAX_REQUEST_ATTEMPTS:
+                print(f"OpenRouter request failed after {attempt} attempts: {exc}", file=sys.stderr)
+                raise SystemExit(1) from None
+            delay = retry_delay(exc, attempt)
+            print(
+                f"OpenRouter temporarily unavailable (attempt {attempt}/{MAX_REQUEST_ATTEMPTS}); "
+                f"retrying in {delay:g}s.",
+                file=sys.stderr,
+            )
+            time.sleep(delay)
+        except RuntimeError as exc:
+            print(f"OpenRouter request failed: {exc}", file=sys.stderr)
+            raise SystemExit(1) from None
 
     print("\nRAW RESPONSE")
     print(raw_response)
